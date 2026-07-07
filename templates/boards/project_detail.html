@@ -1,0 +1,50 @@
+{% extends 'boards/base.html' %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h3>{{ project.name }}</h3>
+    <p class="text-muted">{{ project.description }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{% url 'add_member' project.pk %}" class="d-flex gap-2">
+      {% csrf_token %}{{ member_form.username }}
+      <button class="btn btn-sm btn-outline-light">Add Member</button>
+    </form>
+  </div>
+</div>
+
+<div class="d-flex gap-3 overflow-auto pb-3">
+  {% for board in boards %}
+  <div class="board-col p-3">
+    <h5>{{ board.name }}</h5>
+    {% for task in board.tasks.all %}
+      <div class="card task-card p-2 mb-2 priority-{{ task.priority }}">
+        <a href="{% url 'task_detail' task.pk %}" class="text-white"><b>{{ task.title }}</b></a>
+        <div class="small text-muted">{% if task.due_date %}Due: {{ task.due_date }}{% endif %}</div>
+        <div class="small">{% for a in task.assignees.all %}<span class="badge bg-info text-dark">{{ a.username }}</span>{% endfor %}</div>
+        <form method="post" action="{% url 'move_task' task.pk %}" class="mt-1">
+          {% csrf_token %}
+          <select name="board_id" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for b in boards %}<option value="{{ b.id }}" {% if b.id == board.id %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select>
+        </form>
+      </div>
+    {% endfor %}
+    <form method="post" action="{% url 'add_task' board.pk %}" class="mt-2">
+      {% csrf_token %}
+      <input type="text" name="title" class="form-control form-control-sm mb-1" placeholder="New task title" required>
+      <select name="priority" class="form-select form-select-sm mb-1">
+        <option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option>
+      </select>
+      <button class="btn btn-sm btn-outline-light w-100">+ Add Task</button>
+    </form>
+  </div>
+  {% endfor %}
+  <div class="board-col p-3">
+    <form method="post" action="{% url 'add_board' project.pk %}">
+      {% csrf_token %}{{ board_form.name }}
+      <button class="btn btn-sm btn-outline-light mt-2 w-100">+ Add Column</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
